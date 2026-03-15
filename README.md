@@ -11,7 +11,7 @@ This pipeline extracts raw data from a SQLite database, transforms it using **Py
 - **Net Profit**: Revenue minus total costs.
 - **Profit Margin (%)**: Efficiency ratio for each crop type.
 
-## 🛠 Tech Stack
+##  Tech Stack
 - **Language:** Python 3.x
 - **Data Manipulation:** Pandas
 - **Database:** SQLite
