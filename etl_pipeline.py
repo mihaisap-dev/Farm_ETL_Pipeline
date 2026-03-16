@@ -14,11 +14,28 @@ def run_etl():
         print("Error: 'database_schema.sql' not found. Please check the filename.")
         return
 
-    harvest_df = pd.read_sql_query("SELECT Crop_ID, (Quantity_KG * Unit_Price) as Revenue FROM HARVESTS", conn)
-    costs_df = pd.read_sql_query("SELECT Crop_ID, SUM(Cost) as Total_Cost FROM OPERATIONS GROUP BY Crop_ID", conn)
+    harvest_df = pd.read_sql_query("SELECT Crop_ID, Quantity_KG, Unit_Price FROM HARVESTS", conn)
+    costs_df = pd.read_sql_query("SELECT Crop_ID, Cost FROM OPERATIONS", conn)
     names_df = pd.read_sql_query("Select Crop_ID, Crop_Name FROM CROPS", conn)
 
-    analytics_df = pd.merge(names_df, harvest_df, on='Crop_ID')
+    #Data Validation
+    initial_harvest_count=len(harvest_df)
+    harvest_df=harvest_df[(harvest_df['Quantity_KG']>0) & (harvest_df['Unit_Price']>0)]
+
+    initial_costs_count=len(costs_df)
+    costs_df=costs_df[costs_df['Cost']>=0].copy()
+
+    if len(harvest_df)<initial_harvest_count:
+        print(f"Warning: Dropped {initial_harvest_count-len(harvest_df)} invalid harvest records.")
+
+    if len(costs_df)<initial_costs_count:
+        print(f"Warning: Dropped {initial_costs_count-len(costs_df)} invalid costs records.")
+
+    harvest_df['Revenue']=harvest_df['Quantity_KG']*harvest_df['Unit_Price']
+    costs_df=costs_df.groupby('Crop_ID')['Cost'].sum().reset_index()
+    costs_df.columns=['Crop_ID','Total_Cost']
+
+    analytics_df = pd.merge(names_df, harvest_df[['Crop_ID', 'Revenue']], on='Crop_ID')
     analytics_df = pd.merge(analytics_df, costs_df, on='Crop_ID')
 
     analytics_df['Net_Profit'] = analytics_df['Revenue'] - analytics_df['Total_Cost']
